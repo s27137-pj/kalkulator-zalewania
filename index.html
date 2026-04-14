@@ -209,15 +209,15 @@
           <label for="volumeSelect">Objętość przedziału</label>
           <select id="volumeSelect">
             <option value="">Wybierz przedział</option>
-            <option value="100">Przedział 1 - 100 m³</option>
-            <option value="150">Przedział 2 - 150 m³</option>
-            <option value="210">Przedział 3 - 210 m³</option>
-            <option value="280">Przedział 4 - 280 m³</option>
-            <option value="340">Przedział 5 - 340 m³</option>
-            <option value="410">Przedział 6 - 410 m³</option>
-            <option value="470">Przedział 7 - 470 m³</option>
-            <option value="560">Przedział 8 - 560 m³</option>
-            <option value="650">Przedział 9 - 650 m³</option>
+            <option value="65">Przedział 1 - Maszynka Sterowa - 65 m³</option>
+            <option value="157">Przedział 2 - Ładownia rufowa - 157 m³</option>
+            <option value="283">Przedział 3 - Siłownia pomocnicza - 283 m³</option>
+            <option value="355">Przedział 4 - Siłownia główna - 355 m³</option>
+            <option value="242">Przedział 5 - Pompownia - 242 m³</option>
+            <option value="155">Przedział 6 - Sprężarkownia - 155 m³</option>
+            <option value="150">Przedział 7 - Ładownia dziobowa - 150 m³</option>
+            <option value="50">Przedział 8 - Magazynek bosmański - 50 m³</option>
+            <option value="custom">Przedział 9 - Inna objętość</option>
           </select>
         </div>
 
@@ -230,6 +230,11 @@
             <option value="circle">Koło</option>
           </select>
         </div>
+      </div>
+
+      <div id="customVolumeField" class="field full hidden">
+        <label for="customVolume">Wpisz objętość [m³]</label>
+        <input id="customVolume" type="number" inputmode="decimal" min="0" step="any" placeholder="Np. 180" />
       </div>
 
       <div id="shapeFields" class="shape-fields full"></div>
@@ -271,12 +276,23 @@
     const shapeSelect = document.getElementById('shapeSelect');
     const volumeSelect = document.getElementById('volumeSelect');
     const shapeFields = document.getElementById('shapeFields');
+    const customVolumeField = document.getElementById('customVolumeField');
     const depthInput = document.getElementById('depth');
+    const customVolumeInput = document.getElementById('customVolume');
     const calculateBtn = document.getElementById('calculateBtn');
     const clearBtn = document.getElementById('clearBtn');
     const resultValue = document.getElementById('resultValue');
     const resultDetails = document.getElementById('resultDetails');
     const errorBox = document.getElementById('errorBox');
+
+    function toggleCustomVolumeField() {
+      if (volumeSelect.value === 'custom') {
+        customVolumeField.classList.remove('hidden');
+      } else {
+        customVolumeField.classList.add('hidden');
+        customVolumeInput.value = '';
+      }
+    }
 
     function renderShapeFields() {
       const shape = shapeSelect.value;
@@ -365,8 +381,14 @@
     function calculate() {
       hideError();
       try {
-        const V = parseFloat(volumeSelect.value);
-        if (!V || V <= 0) throw new Error('Wybierz objętość przedziału.');
+        let V;
+        if (volumeSelect.value === 'custom') {
+          V = parseFloat(customVolumeInput.value);
+          if (!V || V <= 0) throw new Error('Podaj dodatnią objętość dla przedziału 9.');
+        } else {
+          V = parseFloat(volumeSelect.value);
+          if (!V || V <= 0) throw new Error('Wybierz objętość przedziału.');
+        }
 
         const h = parseFloat(depthInput.value);
         if (!h || h <= 0) throw new Error('Podaj dodatnią głębokość otworu.');
@@ -375,9 +397,19 @@
         const denominator = A * Math.sqrt(2 * g * h);
         if (!denominator || denominator <= 0) throw new Error('Nie udało się obliczyć mianownika wzoru.');
 
-        const tSeconds = V / denominator;
+        const flowRate = denominator;
+        const tSeconds = V / flowRate;
+        const perSecond = flowRate;
+        const perMinute = flowRate * 60;
+
         resultValue.textContent = formatTime(tSeconds);
-        resultDetails.textContent = `t = ${tSeconds.toFixed(2)} s | V = ${V.toFixed(2)} m³ | A = ${A.toFixed(4)} m² | h = ${h.toFixed(2)} m`;
+        resultDetails.innerHTML = `
+          <strong>Czas:</strong> ${tSeconds.toFixed(2)} s<br>
+          <strong>Prędkość zalewania:</strong> ${flowRate.toFixed(4)} m³/s<br>
+          <strong>Na każdą sekundę:</strong> ${perSecond.toFixed(4)} m³<br>
+          <strong>Na każdą minutę:</strong> ${perMinute.toFixed(2)} m³<br>
+          <strong>Dane:</strong> V = ${V.toFixed(2)} m³ | A = ${A.toFixed(4)} m² | h = ${h.toFixed(2)} m
+        `;
       } catch (error) {
         resultValue.textContent = '--:--';
         resultDetails.textContent = 'Popraw dane i spróbuj ponownie.';
@@ -387,6 +419,8 @@
 
     function clearForm() {
       volumeSelect.value = '';
+      customVolumeInput.value = '';
+      customVolumeField.classList.add('hidden');
       shapeSelect.value = '';
       depthInput.value = '';
       shapeFields.innerHTML = '';
@@ -396,6 +430,7 @@
     }
 
     shapeSelect.addEventListener('change', renderShapeFields);
+    volumeSelect.addEventListener('change', toggleCustomVolumeField);
     calculateBtn.addEventListener('click', calculate);
     clearBtn.addEventListener('click', clearForm);
 
