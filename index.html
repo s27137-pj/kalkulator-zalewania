@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Kalkulator zalewania" />
+  <title>Kalkulator zalewania</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #121a2b;
+      --panel-2: #182236;
+      --text: #eef2ff;
+      --muted: #b6c2e1;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #fb7185;
+      --border: rgba(255,255,255,0.12);
+      --shadow: 0 14px 40px rgba(0,0,0,0.35);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #08101d 0%, #0b1220 100%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .app {
+      width: min(100%, 760px);
+      background: rgba(18, 26, 43, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .header {
+      padding: 24px 20px 12px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(56,189,248,0.12), rgba(0,0,0,0));
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 5vw, 38px);
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .formula {
+      margin-top: 16px;
+      display: inline-block;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.03);
+      font-size: 28px;
+      font-family: Georgia, serif;
+    }
+
+    .content {
+      padding: 20px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    select, input {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 12px 14px;
+      font-size: 16px;
+      outline: none;
+    }
+
+    input::placeholder { color: #8ea0c9; }
+    select:focus, input:focus { border-color: var(--accent); }
+
+    .shape-fields {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      min-height: 50px;
+      border: 0;
+      border-radius: 14px;
+      padding: 0 18px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: linear-gradient(135deg, var(--accent), #0ea5e9);
+      color: #04111d;
+      flex: 1 1 180px;
+    }
+
+    .secondary {
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+      flex: 1 1 140px;
+    }
+
+    .result {
+      border: 1px solid rgba(34,197,94,0.25);
+      background: rgba(34,197,94,0.08);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .result small, .hint, .explain {
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .result-value {
+      font-size: clamp(28px, 8vw, 48px);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .hidden { display: none !important; }
+
+    .error {
+      color: #ffd4db;
+      background: rgba(251,113,133,0.1);
+      border: 1px solid rgba(251,113,133,0.22);
+      padding: 12px 14px;
+      border-radius: 14px;
+    }
+
+    ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    @media (max-width: 640px) {
+      .grid, .shape-fields { grid-template-columns: 1fr; }
+      body { padding: 12px; }
+      .header, .content { padding: 16px; }
+      .formula { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="header">
+      <h1>Kalkulator czasu zalewania</h1>
+      <p class="subtitle">Oblicza czas ze wzoru t = V / (A · √(2gh)). Wynik pokazuje w formacie minuty:sekundy.</p>
+      <div class="formula">t = V / (A · √(2gh))</div>
+    </section>
+
+    <section class="content">
+      <div class="grid">
+        <div class="field">
+          <label for="volumeSelect">Objętość przedziału</label>
+          <select id="volumeSelect">
+            <option value="">Wybierz przedział</option>
+            <option value="100">Przedział 1 - 100 m³</option>
+            <option value="150">Przedział 2 - 150 m³</option>
+            <option value="210">Przedział 3 - 210 m³</option>
+            <option value="280">Przedział 4 - 280 m³</option>
+            <option value="340">Przedział 5 - 340 m³</option>
+            <option value="410">Przedział 6 - 410 m³</option>
+            <option value="470">Przedział 7 - 470 m³</option>
+            <option value="560">Przedział 8 - 560 m³</option>
+            <option value="650">Przedział 9 - 650 m³</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="shapeSelect">Kształt otworu</label>
+          <select id="shapeSelect">
+            <option value="">Wybierz kształt</option>
+            <option value="square">Kwadrat</option>
+            <option value="rectangle">Prostokąt</option>
+            <option value="circle">Koło</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="shapeFields" class="shape-fields full"></div>
+
+      <div class="grid">
+        <div class="field full">
+          <label for="depth">Głębokość otworu h [m]</label>
+          <input id="depth" type="number" inputmode="decimal" min="0" step="any" placeholder="Np. 1.2" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="calculateBtn">Oblicz</button>
+        <button class="secondary" id="clearBtn" type="button">Wyczyść</button>
+      </div>
+
+      <div id="errorBox" class="error hidden"></div>
+
+      <div class="result">
+        <small>Wynik</small>
+        <div id="resultValue" class="result-value">--:--</div>
+        <div id="resultDetails" class="hint">Po uzupełnieniu danych kliknij „Oblicz”.</div>
+      </div>
+
+      <div class="explain">
+        <strong>Założenia:</strong>
+        <ul>
+          <li>g = 9.81 m/s²</li>
+          <li>V jest pobierane z rozwijanej listy objętości</li>
+          <li>A jest liczone automatycznie na podstawie kształtu otworu</li>
+          <li>Wynik poniżej 1 minuty nadal jest pokazany jako 00:ss</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const g = 9.81;
+    const shapeSelect = document.getElementById('shapeSelect');
+    const volumeSelect = document.getElementById('volumeSelect');
+    const shapeFields = document.getElementById('shapeFields');
+    const depthInput = document.getElementById('depth');
+    const calculateBtn = document.getElementById('calculateBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const resultValue = document.getElementById('resultValue');
+    const resultDetails = document.getElementById('resultDetails');
+    const errorBox = document.getElementById('errorBox');
+
+    function renderShapeFields() {
+      const shape = shapeSelect.value;
+      if (!shape) {
+        shapeFields.innerHTML = '';
+        return;
+      }
+
+      if (shape === 'square') {
+        shapeFields.innerHTML = `
+          <div class="field">
+            <label for="squareSide">Bok kwadratu [m]</label>
+            <input id="squareSide" type="number" inputmode="decimal" min="0" step="any" placeholder="Np. 0.2" />
+          </div>
+        `;
+        return;
+      }
+
+      if (shape === 'rectangle') {
+        shapeFields.innerHTML = `
+          <div class="field">
+            <label for="rectWidth">Szerokość [m]</label>
+            <input id="rectWidth" type="number" inputmode="decimal" min="0" step="any" placeholder="Np. 0.3" />
+          </div>
+          <div class="field">
+            <label for="rectHeight">Wysokość [m]</label>
+            <input id="rectHeight" type="number" inputmode="decimal" min="0" step="any" placeholder="Np. 0.15" />
+          </div>
+        `;
+        return;
+      }
+
+      if (shape === 'circle') {
+        shapeFields.innerHTML = `
+          <div class="field">
+            <label for="circleDiameter">Średnica [m]</label>
+            <input id="circleDiameter" type="number" inputmode="decimal" min="0" step="any" placeholder="Np. 0.25" />
+          </div>
+        `;
+      }
+    }
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.classList.remove('hidden');
+    }
+
+    function hideError() {
+      errorBox.classList.add('hidden');
+      errorBox.textContent = '';
+    }
+
+    function getArea() {
+      const shape = shapeSelect.value;
+
+      if (shape === 'square') {
+        const side = parseFloat(document.getElementById('squareSide')?.value);
+        if (!side || side <= 0) throw new Error('Podaj dodatni bok kwadratu.');
+        return side * side;
+      }
+
+      if (shape === 'rectangle') {
+        const width = parseFloat(document.getElementById('rectWidth')?.value);
+        const height = parseFloat(document.getElementById('rectHeight')?.value);
+        if (!width || width <= 0 || !height || height <= 0) throw new Error('Podaj dodatnią szerokość i wysokość prostokąta.');
+        return width * height;
+      }
+
+      if (shape === 'circle') {
+        const diameter = parseFloat(document.getElementById('circleDiameter')?.value);
+        if (!diameter || diameter <= 0) throw new Error('Podaj dodatnią średnicę koła.');
+        const radius = diameter / 2;
+        return Math.PI * radius * radius;
+      }
+
+      throw new Error('Wybierz kształt otworu.');
+    }
+
+    function formatTime(seconds) {
+      const totalSeconds = Math.max(0, Math.round(seconds));
+      const minutes = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      return `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function calculate() {
+      hideError();
+      try {
+        const V = parseFloat(volumeSelect.value);
+        if (!V || V <= 0) throw new Error('Wybierz objętość przedziału.');
+
+        const h = parseFloat(depthInput.value);
+        if (!h || h <= 0) throw new Error('Podaj dodatnią głębokość otworu.');
+
+        const A = getArea();
+        const denominator = A * Math.sqrt(2 * g * h);
+        if (!denominator || denominator <= 0) throw new Error('Nie udało się obliczyć mianownika wzoru.');
+
+        const tSeconds = V / denominator;
+        resultValue.textContent = formatTime(tSeconds);
+        resultDetails.textContent = `t = ${tSeconds.toFixed(2)} s | V = ${V.toFixed(2)} m³ | A = ${A.toFixed(4)} m² | h = ${h.toFixed(2)} m`;
+      } catch (error) {
+        resultValue.textContent = '--:--';
+        resultDetails.textContent = 'Popraw dane i spróbuj ponownie.';
+        showError(error.message);
+      }
+    }
+
+    function clearForm() {
+      volumeSelect.value = '';
+      shapeSelect.value = '';
+      depthInput.value = '';
+      shapeFields.innerHTML = '';
+      hideError();
+      resultValue.textContent = '--:--';
+      resultDetails.textContent = 'Po uzupełnieniu danych kliknij „Oblicz”.';
+    }
+
+    shapeSelect.addEventListener('change', renderShapeFields);
+    calculateBtn.addEventListener('click', calculate);
+    clearBtn.addEventListener('click', clearForm);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

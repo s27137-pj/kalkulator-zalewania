@@ -1,0 +1,10 @@
+{
+  "name": "Kalkulator czasu zalewania",
+  "short_name": "Zalewanie",
+  "start_url": "./kalkulator-zalewania.html",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#0f172a",
+  "lang": "pl",
+  "icons": []
+}
